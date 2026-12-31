@@ -258,6 +258,12 @@ test("opens the summary for printing as PDF", async ({ page }) => {
   await expect.poll(() => page.evaluate(() => (window as unknown as { __printed: boolean }).__printed)).toBe(true);
 });
 
+test("one button analyzes the sample file from the samples folder", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try it with a sample file" }).click();
+  await expect(page.getByText("164 rows · 6 columns")).toBeVisible();
+});
+
 test("sample files demonstrate every input type without uploading anything", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Orders workbook (Excel, 2 sheets)" }).click();

@@ -16,6 +16,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import demoCsvUrl from "../../samples/demo.csv?url&no-inline";
 import type { Analysis, BusinessRule, FollowUp, FollowUps, SheetSummary } from "./types";
 import { buildSnapshot, downloadSnapshot, isSnapshotName, parseSnapshot } from "./snapshot";
 import {
@@ -483,14 +484,14 @@ export default function App() {
       if (input.current) input.current.value = "";
     }
   }
-  async function trySample(path: string, type: string) {
+  async function trySample(url: string, name: string, type: string) {
     if (busy) return;
     try {
-      const response = await fetch(`/samples/${path}`);
+      const response = await fetch(url);
       if (!response.ok) throw new Error("sample");
       const blob = await response.blob();
       setAuthorized(true);
-      await upload(new File([blob], path, { type }), "auto", undefined, true);
+      await upload(new File([blob], name, { type }), "auto", undefined, true);
     } catch {
       setError("The sample file could not be loaded. Please try again.");
     }
@@ -904,21 +905,28 @@ export default function App() {
                     </div>
                     <small className="multi-hint">{t("You can choose or drop up to 10 files at once.")}</small>
                     {!authorized && <small className={`hint${nudge ? " nudge-text" : ""}`}>{t("Tick the box above to enable the buttons.")}</small>}
-                    <div className="samples" role="group" aria-label={t("Try a sample")}>
-                      <strong>{t("Try a sample")}</strong>
+                    <button
+                      className="sample-main"
+                      disabled={busy}
+                      onClick={() => void trySample(demoCsvUrl, "demo.csv", "text/csv")}
+                    >
+                      {t("Try it with a sample file")}
+                    </button>
+                    <div className="samples" role="group" aria-label={t("Other sample formats")}>
+                      <strong>{t("Other sample formats")}</strong>
                       <div>
-                        <button disabled={busy} onClick={() => void trySample("sales-th.csv", "text/csv")}>
+                        <button disabled={busy} onClick={() => void trySample("/samples/sales-th.csv", "sales-th.csv", "text/csv")}>
                           {t("Thai sales (CSV)")}
                         </button>
                         <button
                           disabled={busy}
                           onClick={() =>
-                            void trySample("orders.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                            void trySample("/samples/orders.xlsx", "orders.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
                           }
                         >
                           {t("Orders workbook (Excel, 2 sheets)")}
                         </button>
-                        <button disabled={busy} onClick={() => void trySample("orders.json", "application/json")}>
+                        <button disabled={busy} onClick={() => void trySample("/samples/orders.json", "orders.json", "application/json")}>
                           {t("Orders records (JSON)")}
                         </button>
                       </div>
