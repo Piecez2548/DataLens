@@ -264,6 +264,21 @@ test("one button analyzes the sample file from the samples folder", async ({ pag
   await expect(page.getByText("164 rows · 6 columns")).toBeVisible();
 });
 
+test("trying a sample does not confirm anything for the person's own files", async ({ page }) => {
+  const bodies: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/analyze")) bodies.push(request.postData() ?? "");
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Thai sales (CSV)" }).click();
+  await expect(page.getByText("60 rows · 5 columns")).toBeVisible();
+
+  await page.getByLabel("Upload CSV file").setInputFiles(messyCsv);
+  await expect(page.getByLabel(/I am allowed to analyze this file/)).not.toBeChecked();
+  await expect(page.getByLabel(/I am allowed to analyze this file/)).toBeFocused();
+  expect(bodies).toHaveLength(1);
+});
+
 test("sample files demonstrate every input type without uploading anything", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Orders workbook (Excel, 2 sheets)" }).click();
