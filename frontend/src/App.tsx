@@ -147,6 +147,9 @@ export default function App() {
   const [columnNames, setColumnNames] = useState<string[]>([]);
   const [columnTypes, setColumnTypes] = useState<string[]>([]);
   const [authorized, setAuthorized] = useState(false);
+  // Built-in sample files need no confirmation from the person; this never covers their own files.
+  const sampleFiles = useRef(new WeakSet<File>());
+  const isAttested = (file: File) => authorized || sampleFiles.current.has(file);
   const [businessRules, setBusinessRules] = useState<
     Record<string, BusinessRule>
   >({});
@@ -184,7 +187,7 @@ export default function App() {
     file: File,
     headerMode: "auto" | "present" | "absent",
     schema?: SchemaOptions,
-    attested: boolean = authorized,
+    attested: boolean = isAttested(file),
   ): Promise<Analysis> {
     const body = new FormData();
     setStage("read");
@@ -249,7 +252,7 @@ export default function App() {
       body.append(
         "schema",
         JSON.stringify({
-          authorized_to_process: authorized,
+          authorized_to_process: isAttested(lastFile),
           drop_columns: columns,
           sheet: data?.provenance.sheet ?? undefined,
           header_row: data?.provenance.header_row && data.provenance.header_row > 1 ? data.provenance.header_row : undefined,
@@ -295,6 +298,11 @@ export default function App() {
       setError(`This file is too large (${(file.size / 1024 / 1024).toFixed(1)} MB). The limit is ${limit} MB. Split the file or remove columns you do not need.`);
       return;
     }
+    if (!isSnapshotName(file.name) && !isAttested(file)) {
+      if (compareInput.current) compareInput.current.value = "";
+      askConfirmation();
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -316,16 +324,20 @@ export default function App() {
   }
   // Dropping a file before ticking the privacy box must not fail silently: pull the eye to the box.
   function askConfirmation() {
+    // The box lives on the first screen, so leave the results to show it.
+    if (data) clearDataset();
     setNudge(true);
-    authBox.current?.focus();
-    authBox.current?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    window.setTimeout(() => {
+      authBox.current?.focus();
+      authBox.current?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    }, 0);
     window.setTimeout(() => setNudge(false), 2400);
   }
   async function upload(
     file: File,
     headerMode: "auto" | "present" | "absent" = "auto",
     schema?: SchemaOptions,
-    attested: boolean = authorized,
+    attested: boolean = isAttested(file),
   ) {
     if (busy) return;
     if (!attested) {
@@ -490,8 +502,9 @@ export default function App() {
       const response = await fetch(url);
       if (!response.ok) throw new Error("sample");
       const blob = await response.blob();
-      setAuthorized(true);
-      await upload(new File([blob], name, { type }), "auto", undefined, true);
+      const sample = new File([blob], name, { type });
+      sampleFiles.current.add(sample);
+      await upload(sample, "auto", undefined, true);
     } catch {
       setError("The sample file could not be loaded. Please try again.");
     }
@@ -535,7 +548,7 @@ export default function App() {
     }
     const chosen = files.slice(0, 10);
     const rows: BatchRow[] = chosen.map((file) => ({ file }));
-    setBatch(rows);
+    setBatch([...rows]);
     setBusy(true);
     setError("");
     for (const [index, file] of chosen.entries()) {

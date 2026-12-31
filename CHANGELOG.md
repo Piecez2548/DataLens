@@ -3,6 +3,7 @@
 ## Unreleased
 
 - A "Try it with a sample file" button on the first screen checks `samples/demo.csv` in one click.
+- Trying a sample no longer ticks the "no personal data" box for your own files; choosing one from the sample's results returns to that box.
 - The hosted service now limits each client to 30 analysis or redaction requests per minute (HTTP 429 with `Retry-After`). The count is kept per server instance, so it is not a global quota.
 - Frontend libraries updated within their current major versions; `npm audit` reports no known vulnerabilities.
 
