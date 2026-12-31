@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A "Try it with a sample file" button on the first screen checks `samples/demo.csv` in one click.
+- The hosted service now limits each client to 30 analysis or redaction requests per minute (HTTP 429 with `Retry-After`). The count is kept per server instance, so it is not a global quota.
+- Frontend libraries updated within their current major versions; `npm audit` reports no known vulnerabilities.
+
 - A kind of warning can be switched off for every file ("Never show this kind of warning") and turned back on from the check summary.
 - When a file with the same name is uploaded again, the notice says how many problems were fixed since the last check.
 - Printed/shared report: the "no issues" sentence showed as raw code, and score labels and two notes ignored the chosen language; fixed.
